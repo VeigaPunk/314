@@ -9,7 +9,7 @@ HOST_SRC="$HOME/.local/bin/pi"
 SKILL_DIR="$WS/.pi/skills/titanium-ban"
 EXT="$WS/.pi/extensions/gx-teams-mailbox.ts"
 # E4/E6 Ctrl+P cycle: explicit ids, no globs, no L3 catalog[0].
-MODELS="qwen-token-plan/qwen3.8-max,qwen-token-plan/deepseek-v4-flash-0731,qwen-token-plan/deepseek-v4-pro-0813,xai/grok-4.6,openai-codex/gpt-5.6-sol,openai-codex/gpt-5.6-luna,kimi-coding/k3"
+MODELS="qwen-token-plan/qwen3.8-max,qwen-token-plan/deepseek-v4-flash-0731,qwen-token-plan/deepseek-v4-pro-0813,xai/grok-4.6,openai-codex/gpt-5.6-sol,openai-codex/gpt-5.6-luna,kimi-coding/k3,cursor/kimi-k3-max"
 
 die() { echo "pi-tui: $*" >&2; exit 1; }
 

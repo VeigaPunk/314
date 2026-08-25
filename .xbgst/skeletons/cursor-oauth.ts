@@ -14,10 +14,25 @@
  * `~/.config/cursor/auth.json` or Origin `credentials.json`.
  * Refresh invent (Origin Rosetta): `POST https://api2.cursor.sh/oauth/token`
  * JSON `{grant_type:refresh_token, refresh_token}` → snake `access_token`.
- * E-cursor-stream deferred (ConnectRPC vs wrap).
+ * Stream: wrap PATH `cursor-agent -p --trust` (xask argv; tokens stay in
+ * `~/.config/cursor`). Dummy `apiKey` lets the provider list without a pi
+ * oauth slot. ConnectRPC native stream is still deferred.
  */
+import { spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import type { OAuthCredentials, OAuthLoginCallbacks } from "@earendil-works/pi-ai";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import {
+	type AssistantMessage,
+	type AssistantMessageEventStream,
+	type Context,
+	type Model,
+	type OAuthCredentials,
+	type OAuthLoginCallbacks,
+	type SimpleStreamOptions,
+	createAssistantMessageEventStream,
+} from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const E_BROWSER_PARKED = "E-browser not unparked";
@@ -216,11 +231,162 @@ async function refreshCursorToken(
 	};
 }
 
+function resolveCursorAgent(): string {
+	const override = process.env.CURSOR_AGENT_BIN;
+	if (override) {
+		if (basename(override) === "agent") {
+			throw new Error("cursor-agent: refuse argv0 agent");
+		}
+		return override;
+	}
+	for (const dir of (process.env.PATH || "").split(":")) {
+		if (!dir) continue;
+		const candidate = join(dir, "cursor-agent");
+		if (existsSync(candidate) && basename(candidate) !== "agent") {
+			return candidate;
+		}
+	}
+	const fallback = join(homedir(), ".local", "bin", "cursor-agent");
+	if (existsSync(fallback)) return fallback;
+	throw new Error("cursor-agent not on PATH");
+}
+
+function lastUserText(context: Context): string {
+	for (let i = context.messages.length - 1; i >= 0; i--) {
+		const message = context.messages[i];
+		if (message.role !== "user") continue;
+		const content = message.content;
+		if (typeof content === "string" && content.trim()) return content;
+		if (Array.isArray(content)) {
+			const parts: string[] = [];
+			for (const part of content) {
+				if (part && typeof part === "object" && "text" in part && typeof part.text === "string") {
+					parts.push(part.text);
+				}
+			}
+			const joined = parts.join("\n").trim();
+			if (joined) return joined;
+		}
+	}
+	return "";
+}
+
+function emptyUsage() {
+	return {
+		input: 0,
+		output: 0,
+		cacheRead: 0,
+		cacheWrite: 0,
+		totalTokens: 0,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+	};
+}
+
+function runCursorAgent(modelId: string, prompt: string, signal?: AbortSignal): Promise<string> {
+	return new Promise((resolve, reject) => {
+		let bin: string;
+		try {
+			bin = resolveCursorAgent();
+		} catch (err) {
+			reject(err);
+			return;
+		}
+		const env = { ...process.env };
+		delete env.CODEX_BIN;
+		delete env.XBRD_SPARK_MODEL;
+		const child = spawn(
+			bin,
+			["-p", "--trust", "--output-format", "text", "--model", modelId, "--workspace", process.cwd(), "--", prompt],
+			{
+				env,
+				stdio: ["ignore", "pipe", "pipe"],
+			},
+		);
+		let stdout = "";
+		let stderr = "";
+		child.stdout?.setEncoding("utf8");
+		child.stderr?.setEncoding("utf8");
+		child.stdout?.on("data", (chunk: string) => {
+			stdout += chunk;
+		});
+		child.stderr?.on("data", (chunk: string) => {
+			stderr += chunk;
+		});
+		const onAbort = () => {
+			child.kill("SIGTERM");
+		};
+		if (signal?.aborted) {
+			onAbort();
+		} else {
+			signal?.addEventListener("abort", onAbort, { once: true });
+		}
+		child.on("error", (err) => {
+			signal?.removeEventListener("abort", onAbort);
+			reject(err);
+		});
+		child.on("close", (code) => {
+			signal?.removeEventListener("abort", onAbort);
+			if (signal?.aborted) {
+				reject(signal.reason ?? new Error("aborted"));
+				return;
+			}
+			const text = stdout.trim();
+			if (code !== 0 && !text) {
+				reject(new Error(stderr.trim() || `cursor-agent exited ${code}`));
+				return;
+			}
+			resolve(text || stderr.trim());
+		});
+	});
+}
+
+function streamCursorWrap(
+	model: Model<string>,
+	context: Context,
+	options?: SimpleStreamOptions,
+): AssistantMessageEventStream {
+	const stream = createAssistantMessageEventStream();
+	const output: AssistantMessage = {
+		role: "assistant",
+		content: [],
+		api: model.api,
+		provider: model.provider,
+		model: model.id,
+		usage: emptyUsage(),
+		stopReason: "pending",
+		timestamp: Date.now(),
+	};
+
+	(async () => {
+		try {
+			stream.push({ type: "start", partial: output });
+			const prompt = lastUserText(context);
+			if (!prompt) throw new Error("cursor wrap: empty user prompt");
+			const text = await runCursorAgent(model.id, prompt, options?.signal);
+			output.content = [{ type: "text", text }];
+			output.stopReason = "stop";
+			stream.push({ type: "text_start", contentIndex: 0, partial: output });
+			stream.push({ type: "text_delta", contentIndex: 0, delta: text, partial: output });
+			stream.push({ type: "text_end", contentIndex: 0, content: text, partial: output });
+			stream.push({ type: "done", reason: "stop", message: output });
+			stream.end();
+		} catch (error) {
+			output.stopReason = options?.signal?.aborted ? "aborted" : "error";
+			output.errorMessage = error instanceof Error ? error.message : String(error);
+			stream.push({ type: "error", reason: output.stopReason, error: output });
+			stream.end();
+		}
+	})();
+
+	return stream;
+}
+
 export default function (pi: ExtensionAPI): void {
 	pi.registerProvider("cursor", {
 		name: "Cursor",
 		baseUrl: "https://api2.cursor.sh",
 		api: "cursor-api",
+		apiKey: "cursor-wrap",
 		models: [
 			{
 				id: "kimi-k3-max",
@@ -238,8 +404,6 @@ export default function (pi: ExtensionAPI): void {
 			refreshToken: refreshCursorToken,
 			getApiKey: (cred) => cred.access,
 		},
-		streamSimple: () => {
-			throw new Error("E-cursor-stream deferred");
-		},
+		streamSimple: streamCursorWrap,
 	});
 }
