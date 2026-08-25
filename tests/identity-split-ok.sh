@@ -187,6 +187,52 @@ if [ -e "$a_pi" ] && [ -e "$a_gr" ]; then
 	fi
 fi
 
+echo "== 3b. cursor/origin-cli config split =="
+c_cfg="$HOME/.config/cursor"
+o_cfg="$HOME/.config/origin-cli"
+for cfg in "$c_cfg" "$o_cfg"; do
+	if [ ! -e "$cfg" ] && [ ! -L "$cfg" ]; then
+		echo "SKIP: $cfg absent"
+		continue
+	fi
+	if [ -L "$cfg" ] || [ ! -d "$cfg" ]; then
+		fail "config kernel symlink or not a dir: $cfg"
+		continue
+	fi
+	pass "config kernel real dir: $cfg"
+	for k in "$HOME/.pi/agent" "$HOME/.prime/agent" "$HOME/.grok"; do
+		[ -e "$k" ] || continue
+		if [ ! "$cfg" -ef "$k" ]; then
+			pass "$cfg ≠ $k"
+		else
+			fail "$cfg samefile as $k"
+		fi
+	done
+done
+if [ -e "$c_cfg" ] && [ -e "$o_cfg" ]; then
+	if [ ! "$c_cfg" -ef "$o_cfg" ]; then
+		pass "cursor config ≠ origin-cli config"
+	else
+		fail "cursor and origin-cli configs share an inode"
+	fi
+fi
+a_cu="$HOME/.config/cursor/auth.json"
+if [ -e "$a_cu" ] && [ -e "$a_pi" ]; then
+	if [ ! "$a_cu" -ef "$a_pi" ]; then
+		pass "cursor auth.json ≠ pi auth.json"
+	else
+		fail "auth.json cross-linked cursor↔pi"
+	fi
+fi
+a_or="$HOME/.config/origin-cli/credentials.json"
+if [ -e "$a_or" ] && [ -e "$a_pi" ]; then
+	if [ ! "$a_or" -ef "$a_pi" ]; then
+		pass "origin credentials.json ≠ pi auth.json"
+	else
+		fail "credentials.json cross-linked origin↔pi"
+	fi
+fi
+
 echo "== 4. predicate refuses planted bodies named pi =="
 WORKDIR="$(mktemp -d /tmp/id-split-ok-XXXXXX)"
 trap 'rm -rf -- "$WORKDIR"' EXIT

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Pane-local xdg-open: OAuth URLs go to musketeer CDP 9222, never daily Chromium.
+# Only put this directory on the pi TUI PATH. Do not export globally.
+set -eu
+url="${1:-}"
+[ -n "$url" ] || exit 1
+case "$url" in
+http://* | https://*) ;;
+*)
+	echo "pi-oauth-xdg-open: refusing non-http URL" >&2
+	exit 1
+	;;
+esac
+exec agent-browser --cdp 9222 --session "${AGENT_BROWSER_SESSION:-pi-oauth-314}" open "$url"

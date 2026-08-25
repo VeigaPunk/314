@@ -45,3 +45,8 @@ node_modules/
 
 # --- xbgst runtime pane pointer (campaign dirs stay trackable) ---
 .xbgst/pi-pane.id
+
+# --- oauth runtime drops + models.json key store (must stay after !.xbgst/**) ---
+models.json
+**/models.json
+oauth-last-*

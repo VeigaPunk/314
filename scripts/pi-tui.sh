@@ -63,7 +63,16 @@ ver="$("$PI_BIN" --version 2>/dev/null || true)"
 
 cd "$WS"
 
-exec env -u XBRD_SPARK_MODEL -u XBRD_SPARK_FALLBACK_MODEL -u CODEX_BIN "$PI_BIN" \
+OAUTH_BIN="$WS/scripts/oauth-bin"
+[ -x "$OAUTH_BIN/xdg-open" ] || die "missing $OAUTH_BIN/xdg-open"
+
+exec env -u XBRD_SPARK_MODEL -u XBRD_SPARK_FALLBACK_MODEL -u CODEX_BIN \
+	-u CURSOR_AUTH_TOKEN -u CURSOR_API_KEY \
+	-u PI_CURSOR_OAUTH_FIRE \
+	-u CURSOR_API_BASE_URL -u CURSOR_API_ENDPOINT -u CURSOR_WEBSITE_URL \
+	PATH="$OAUTH_BIN:$PATH" \
+	AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-pi-oauth-314}" \
+	"$PI_BIN" \
 	--approve \
 	--skill "$SKILL_DIR" \
 	--extension "$EXT" \

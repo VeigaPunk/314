@@ -11,7 +11,7 @@ trap 'rm -rf "$TMP"' EXIT
 fail() { echo "GIT_SECRETS_FAIL: $*" >&2; exit 1; }
 
 # 1. tracked-tree scan (M08 gate line 1)
-if git -C "$REPO" ls-files | grep -iE 'auth\.json|\.env$|token-plan/keys|id_rsa'; then
+if git -C "$REPO" ls-files | grep -iE 'auth\.json|\.env$|token-plan/keys|id_rsa|models\.json|oauth-last'; then
   fail "tracked secret in git ls-files"
 fi
 
@@ -43,6 +43,12 @@ SECRETS=(
   app-secret.txt
   models-store.json
   nested/models-store.json
+  models.json
+  nested/models.json
+  .pi/agent/models.json
+  oauth-last-code.txt
+  .xbgst/oauth-last-code.txt
+  .xbgst/oauth-last-uri.txt
   op/config
   .config/op/config
   keys/gmail
@@ -81,7 +87,7 @@ done
 
 git -C "$TMP" add -A
 STAGED="$(git -C "$TMP" ls-files)"
-if grep -iE 'auth\.json|\.env$|\.key$|\.pem$|id_rsa|id_ed25519|models-store|op/config|1password|keys/gmail|keys/team' <<<"$STAGED"; then
+if grep -iE 'auth\.json|\.env$|\.key$|\.pem$|id_rsa|id_ed25519|models-store|models\.json|oauth-last|op/config|1password|keys/gmail|keys/team' <<<"$STAGED"; then
   fail "secret staged after add -A"
 fi
 if grep -iE 'token|secret' <<<"$STAGED" | grep -vE '^\.xbgst/|^tests/'; then
