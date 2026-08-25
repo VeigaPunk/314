@@ -1,0 +1,25 @@
+# --- secrets / auth kernels (never committed) ---
+auth.json
+**/.env
+.env
+.env.*
+**/*token*
+**/*secret*
+id_rsa
+id_ed25519
+*.pem
+*.key
+
+# --- pi runtime state ---
+# Do not ignore .pi/settings.json, .pi/skills, .pi/prompts, .pi/extensions, or scripts/.
+# ~/.pi is out of tree (host kernel) and is not a git path.
+.pi/sessions/
+.pi/auth.json
+
+# --- node / extension tooling ---
+node_modules/
+
+# --- OS / editor noise ---
+.DS_Store
+*~
+*.swp
