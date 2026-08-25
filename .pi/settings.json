@@ -1,0 +1,24 @@
+{
+  "defaultProvider": "qwen-token-plan",
+  "defaultModel": "qwen3.8-max",
+  "defaultThinkingLevel": "xhigh",
+  "enableInstallTelemetry": false,
+  "enableAnalytics": false,
+  "defaultTools": ["read", "bash", "edit", "write", "grep", "find", "ls"],
+  "enabledModels": [
+    "qwen-token-plan/qwen3.8-max",
+    "qwen-token-plan/deepseek-v4-flash-0731",
+    "qwen-token-plan/deepseek-v4-pro-0813",
+    "xai/grok-4.6",
+    "openai-codex/gpt-5.6-sol",
+    "openai-codex/gpt-5.6-luna",
+    "kimi-coding/k3"
+  ],
+  "packages": [],
+  "skills": ["./skills/titanium-ban", "!**/sekhmet-l3/**"],
+  "prompts": ["./prompts/titanium.md"],
+  "extensions": ["./extensions/gx-teams-mailbox.ts"],
+  "compaction": { "enabled": true },
+  "branchSummary": { "skipPrompt": true },
+  "warnings": { "anthropicExtraUsage": false }
+}

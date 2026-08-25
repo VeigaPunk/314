@@ -1,9 +1,11 @@
 # 314 — pi coding-agent substrate
 
 Host **`pi`** 0.84.3 (`@earendil-works/pi-coding-agent`) is the coding agent in this repo.
-Not `prime-agent`. Not grok-titanium. Codex Titanium is L3 only. L1 is this grok xbgst.
+Not `prime-agent` 0.7.4. Not grok-titanium (livepatch 0001–0007). Codex Titanium `0.146.0-alpha.10.1+titanium.1` is L3 only. L1 is this grok xbgst.
 
-**never exec host pi** as Prime Agent. Never symlink `pi` → `prime-agent`. Never commit `auth.json` or keys.
+**never exec host pi** as Prime Agent. Never symlink `pi` → `prime-agent`. Never symlink titanium as stock `codex`. Never commit `auth.json` or keys.
+
+Titanium family (philosophy, not cargo): grok-livepatch 0001–0007 **plus** Codex Titanium (MCP/memories/Chronicle off, `approval_policy=never`, 64-thread, no builtin browser/web-search, musketeer CDP `127.0.0.1:9222`, never symlink as stock `codex`) **plus** OpenCode Titanium (general/explore disabled). Shared `~/.codex/` — never exec stock `codex` against it. E6: omit `gpt-5.3-codex-spark` from `enabledModels` (not list-only).
 
 ## Run pi here
 
@@ -18,7 +20,7 @@ pi --approve -p --no-session -- "Reply with exactly PONG and nothing else."
 
 ## Models
 
-Preferred cycle (wired after M02/M05; google is never the only default; spark is never default):
+Preferred cycle (wired after M02/M05; google is never the only default; E6 omit spark from `enabledModels`):
 
 | Provider | Ids |
 |---|---|
@@ -45,4 +47,4 @@ Operator watches. L1 types nothing into the TUI. Scripts: `scripts/tmux-split-pi
 
 1. Name the axes. 2. Iterate cheap, in parallel. 3. Keep moves that improve any axis and harm none. 4. Don't aim — let the frontier walk itself.
 
-See `AGENTS.md` for the binary split.
+See `AGENTS.md` for the binary split and titanium-family port.

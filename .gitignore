@@ -10,8 +10,18 @@ id_ed25519
 *.pem
 *.key
 
+# --- additional secret stores (copy-in of host token-plan / op) ---
+models-store.json
+**/models-store.json
+**/op/config
+**/1password.sqlite*
+**/alibaba-token-plan/**
+**/keys/gmail
+**/keys/team
+
 # --- pi runtime state ---
 # Do not ignore .pi/settings.json, .pi/skills, .pi/prompts, .pi/extensions, or scripts/.
+# Never ignore directory .pi/ — git does not descend, so !.pi/settings.json is a no-op.
 # ~/.pi is out of tree (host kernel) and is not a git path.
 .pi/sessions/
 .pi/auth.json
@@ -23,3 +33,15 @@ node_modules/
 .DS_Store
 *~
 *.swp
+
+# --- campaign log + in-tree oracle are not secrets (negations last) ---
+!.xbgst/
+!.xbgst/**
+!tests/
+!tests/**
+!scripts/
+!scripts/**
+!.pi/settings.json
+
+# --- xbgst runtime pane pointer (campaign dirs stay trackable) ---
+.xbgst/pi-pane.id
