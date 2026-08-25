@@ -45,3 +45,4 @@ Three siblings share one stance; this repo ports the stance, never the code. Tit
 | `.xbgst/` | campaign plan + mailbox handoff log (JSONL) |
 
 Plan of record: `.xbgst/plan-r0-pi-substrate.md` (M01–M08, M_final).
+Cursor-on-pi later work (Path N mint + ConnectRPC stream): `.xbgst/handoffs/cursor-oauth-later.md`.
